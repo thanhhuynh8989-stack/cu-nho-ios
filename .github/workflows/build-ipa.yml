@@ -3,6 +3,9 @@ name: Build Unsigned iOS IPA (AltStore / SideStore)
 on:
   push:
     branches: [ main, master ]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
     tags: [ 'v*' ]
   workflow_dispatch:
 
