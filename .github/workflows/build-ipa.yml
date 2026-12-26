@@ -75,6 +75,23 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "Cú Nhỏ ${{ github.ref_name }} — Tải trực tiếp cho iPhone / iPad"
+          body: |
+            ## Tải nhanh trên Safari (iPhone / iPad)
+
+            Chạm trực tiếp vào **`CuNho-Full.ipa`** bên dưới mục **Assets** để tải về ứng dụng **Tệp (Files)**, sau đó mở bằng **SideStore** hoặc **AltStore** để cài miễn phí bằng Apple ID cá nhân.
+
+            ### Chọn phiên bản nào?
+            - **`CuNho-Full.ipa` (Khuyên dùng):** Đầy đủ mọi tính năng bao gồm **Live Activity** đếm ngược trên Dynamic Island & Màn hình khóa (dùng 2 App IDs).
+            - **`CuNho-NoExtensions.ipa`:** Bản rút gọn bỏ Live Activity để chỉ dùng **1 App ID** (dùng nếu tài khoản Apple ID miễn phí đang cài nhiều app sideload khác).
+
+            ### Tính năng nổi bật
+            - Quản lý hạn mức **mỗi phiên ≤ hạn mức mỗi ngày** cho từng ứng dụng (và hạn mức tổng toàn máy).
+            - Hỗ trợ cả 2 chế độ: **Dùng chung máy với bố mẹ** và **Máy riêng của bé** (bảo vệ bằng Face ID / mã PIN 4 số).
+            - Nhắc nhẹ trước **5 phút** và **1 phút** kèm 3 bản chuông êm dịu tích hợp sẵn (*Chuông gió*, *Đàn Kalimba*, *Hộp nhạc ru ngủ*).
+            - Màn hình khóa pastel dịu nhẹ với **Cú Nhỏ**, nút **"Con tắt ngay & Nhận ⭐"** và **"Xin bố mẹ thêm thời gian"**.
+            - Tích hợp sẵn **App Intents** nối với Tự động hóa Phím tắt iOS (có hướng dẫn từng bước ngay trong app).
+            - Biểu đồ thống kê 7 ngày & Hũ Sao Thưởng đổi quà gia đình.
           files: |
             dist/CuNho-Full.ipa
             dist/CuNho-NoExtensions.ipa
