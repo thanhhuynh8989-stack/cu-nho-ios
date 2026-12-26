@@ -10,17 +10,75 @@
 
   const PRESET_APPS = [
     { name: 'YouTube Kids', icon: '📺', color: '#EF4444', daily: 45, session: 15 },
+    { name: 'Duolingo', icon: '🦉', color: '#22C55E', daily: 30, session: 15 },
+    { name: 'Monkey Junior', icon: '🐵', color: '#F59E0B', daily: 30, session: 15 },
+    { name: 'Khan Academy Kids', icon: '🐻', color: '#0EA5E9', daily: 35, session: 15 },
     { name: 'YouTube', icon: '▶️', color: '#DC2626', daily: 40, session: 15 },
     { name: 'Roblox', icon: '🎮', color: '#6366F1', daily: 45, session: 15 },
     { name: 'Minecraft', icon: '🧱', color: '#10B981', daily: 45, session: 20 },
-    { name: 'TikTok', icon: '🎵', color: '#EC4899', daily: 30, session: 10 },
     { name: 'Safari', icon: '🧭', color: '#3B82F6', daily: 30, session: 15 },
     { name: 'Netflix', icon: '🎬', color: '#E11D48', daily: 60, session: 30 },
-    { name: 'Duolingo', icon: '🦉', color: '#22C55E', daily: 45, session: 20 },
-    { name: 'Trò chơi khác', icon: '✨', color: '#F59E0B', daily: 30, session: 15 }
+    { name: 'Trò chơi khác', icon: '✨', color: '#EC4899', daily: 30, session: 15 }
   ];
 
-  const ICON_CHOICES = ['📺', '▶️', '🎮', '🧱', '🎵', '🧭', '🎬', '🦉', '🎨', '📚', '🧩', '✨'];
+  const VIDEO_CATEGORIES = ['Tất cả', 'Hoạt hình', 'Tiếng Anh', 'Nhạc thiếu nhi', 'Học vui'];
+
+  function defaultSafeVideos() {
+    return [
+      { id: 'v-twinkle', title: 'Twinkle Twinkle Little Star — Super Simple Songs', videoId: 'yCjJyiqpAuU', playlistId: '', category: 'Tiếng Anh' },
+      { id: 'v-num1', title: 'Numberblocks: Học Đếm Số & Màu Sắc 123', videoId: 'BMNcUY7NMVM', playlistId: '', category: 'Học vui' },
+      { id: 'v-peppa', title: 'Peppa Pig: Chuyến đi Công viên Khủng long', videoId: 'Ws2NXmtp61Y', playlistId: '', category: 'Hoạt hình' },
+      { id: 'v-bongbong', title: 'Bống Bống Bang Bang — Bé Bào Ngư', videoId: 'GhZML0HSli8', playlistId: '', category: 'Nhạc thiếu nhi' },
+      { id: 'v-motconvit', title: 'Một Con Vịt — Liên khúc Nhạc Thiếu Nhi Vui Nhộn', videoId: '5gBRJd1Qw2I', playlistId: '', category: 'Nhạc thiếu nhi' },
+      { id: 'v-numone', title: 'Numberblocks: Tập 1 — Làm quen số 1 (Tiếng Anh)', videoId: 'jVeYnCehEFE', playlistId: '', category: 'Học vui' }
+    ];
+  }
+
+  function parseYouTubeInput(rawInput) {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed) return null;
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+      return { videoId: trimmed, playlistId: '' };
+    }
+    try {
+      const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+      const u = new URL(normalized);
+      let videoId = '';
+      let playlistId = u.searchParams.get('list') || '';
+      if (u.hostname.includes('youtu.be')) {
+        videoId = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+      } else if (u.searchParams.get('v')) {
+        videoId = u.searchParams.get('v');
+      } else if (u.pathname.includes('/shorts/')) {
+        videoId = u.pathname.split('/shorts/')[1]?.split(/[/?]/)[0] || '';
+      } else if (u.pathname.includes('/embed/')) {
+        videoId = u.pathname.split('/embed/')[1]?.split(/[/?]/)[0] || '';
+      }
+      videoId = videoId.replace(/[^a-zA-Z0-9_-]/g, '');
+      playlistId = playlistId.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (videoId.length === 11 || playlistId.length >= 10) {
+        return { videoId: videoId.length === 11 ? videoId : '', playlistId };
+      }
+    } catch { /* fallback */ }
+    return null;
+  }
+
+  function videoThumbnailUrl(v) {
+    if (v.videoId) return `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
+    return '';
+  }
+
+  function videoEmbedUrl(v) {
+    const base = 'https://www.youtube-nocookie.com/embed/';
+    const originParam = window.location.protocol === 'https:' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+    const qs = `autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${originParam}`;
+    if (v.videoId && v.playlistId) return `${base}${v.videoId}?list=${v.playlistId}&${qs}`;
+    if (v.videoId) return `${base}${v.videoId}?${qs}`;
+    if (v.playlistId) return `${base}videoseries?list=${v.playlistId}&${qs}`;
+    return '';
+  }
+
+  const ICON_CHOICES = ['📺', '▶️', '🦉', '🐵', '🐻', '🎮', '🧱', '🎵', '🧭', '🎬', '🎨', '📚', '🧩', '✨'];
   const COLOR_CHOICES = ['#EF4444', '#6366F1', '#10B981', '#F59E0B', '#EC4899', '#3B82F6', '#8B5CF6', '#14B8A6'];
 
   const CHIME_OPTIONS = [
@@ -137,9 +195,22 @@
         },
         {
           id: uid(),
-          name: 'Roblox',
-          icon: '🎮',
-          color: '#6366F1',
+          name: 'Duolingo',
+          icon: '🦉',
+          color: '#22C55E',
+          dailyLimitMinutes: 30,
+          sessionLimitMinutes: 15,
+          isEnabled: true,
+          isManuallyLocked: false,
+          extraGrantedTodayMinutes: 0,
+          extraGrantedDateKey: '',
+          customGentleMessage: ''
+        },
+        {
+          id: uid(),
+          name: 'Monkey Junior',
+          icon: '🐵',
+          color: '#F59E0B',
           dailyLimitMinutes: 30,
           sessionLimitMinutes: 15,
           isEnabled: true,
@@ -149,6 +220,7 @@
           customGentleMessage: ''
         }
       ],
+      safeVideos: defaultSafeVideos(),
       settings: {
         hasCompletedOnboarding: false,
         childName: 'Bé Yêu',
@@ -192,6 +264,7 @@
       const def = defaultState();
       return {
         managedApps: Array.isArray(parsed.managedApps) ? parsed.managedApps : def.managedApps,
+        safeVideos: Array.isArray(parsed.safeVideos) && parsed.safeVideos.length > 0 ? parsed.safeVideos : def.safeVideos,
         settings: Object.assign({}, def.settings, parsed.settings || {}),
         sessionLogs: Array.isArray(parsed.sessionLogs) ? parsed.sessionLogs : [],
         activeSession: parsed.activeSession || null,
@@ -211,7 +284,10 @@
 
   // ---------- UI Ephemeral State ----------
   const ui = {
-    activeTab: 'dashboard', // dashboard | apps | reports | settings
+    activeTab: 'theater', // theater | dashboard | apps | reports | settings
+    theaterCategory: 'Tất cả',
+    theaterVideo: null,
+    resumeVideoAfterExtra: null,
     reportSubTab: 'stats',  // stats | stars
     weeklyBreakdown: false,
     onboardingStep: 0,
@@ -225,7 +301,7 @@
     settingsUnlocked: false,
     showKidTimer: false,
     shield: null, // { app, reason }
-    modal: null   // { type: 'pin'|'appEditor'|'shortcuts'|'addReward'|'changePin'|'extraTime', ... }
+    modal: null   // { type: 'pin'|'appEditor'|'shortcuts'|'addReward'|'changePin'|'extraTime'|'addVideo', ... }
   };
 
   // ---------- Gentle Audio Engine (WAV + Web Audio fallback) ----------
@@ -519,6 +595,52 @@
     }
   }
 
+  function getYouTubeManagedApp() {
+    let yt = state.managedApps.find((a) => a.name.toLowerCase().includes('youtube kids'))
+      || state.managedApps.find((a) => a.name.toLowerCase().includes('youtube'));
+    if (!yt) {
+      yt = {
+        id: uid(),
+        name: 'YouTube Kids',
+        icon: '📺',
+        color: '#EF4444',
+        dailyLimitMinutes: 45,
+        sessionLimitMinutes: 15,
+        isEnabled: true,
+        isManuallyLocked: false,
+        extraGrantedTodayMinutes: 0,
+        extraGrantedDateKey: '',
+        customGentleMessage: ''
+      };
+      state.managedApps.unshift(yt);
+      saveState();
+    }
+    return yt;
+  }
+
+  function stopTheaterIframe() {
+    const iframe = document.getElementById('cu-nho-yt-iframe');
+    if (iframe && iframe.contentWindow) {
+      try {
+        iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+        iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'stopVideo', args: [] }), '*');
+      } catch { /* ignore cross-origin */ }
+    }
+  }
+
+  function openTheaterVideo(video) {
+    const ytApp = getYouTubeManagedApp();
+    const outcome = startOrCheckSession(ytApp, false);
+    if (outcome === 'blocked') {
+      ui.resumeVideoAfterExtra = video;
+      return;
+    }
+    ui.theaterVideo = video;
+    ui.resumeVideoAfterExtra = null;
+    ui.showKidTimer = false;
+    renderOverlays();
+  }
+
   function grantExtraTime(app, minutes, extendDailyCap) {
     const safeMin = Math.max(1, minutes);
     const nowMs = Date.now();
@@ -581,6 +703,10 @@
     };
     ui.shield = null;
     ui.modal = null;
+    if (ui.resumeVideoAfterExtra && target.name.toLowerCase().includes('youtube')) {
+      ui.theaterVideo = ui.resumeVideoAfterExtra;
+      ui.resumeVideoAfterExtra = null;
+    }
     saveState();
     showToast('⏱️', `Bố mẹ đã duyệt thêm ${formatMinutesText(grantSec)} cho ${target.name}.`);
     render();
@@ -619,6 +745,12 @@
         id: sess.appID, name: sess.appName, icon: sess.icon, color: sess.color,
         dailyLimitMinutes: 30, sessionLimitMinutes: 15, customGentleMessage: ''
       };
+      // Tắt ngay video đang phát trong Góc Xem để dừng âm thanh lập tức trên iPad
+      if (ui.theaterVideo) {
+        stopTheaterIframe();
+        ui.resumeVideoAfterExtra = ui.theaterVideo;
+        ui.theaterVideo = null;
+      }
       const isDailyUp = remainingDailySeconds(app, nowMs) <= 0;
       ui.shield = { app, reason: isDailyUp ? 'dailyLimitReached' : 'sessionEnded' };
       ui.showKidTimer = false;
@@ -657,6 +789,28 @@
         if (state.activeSession) {
           const nearEnd = activeRemainingSeconds(state.activeSession) <= 90;
           stopActiveSession(nearEnd);
+        }
+      } else if (action === 'log') {
+        const app = matchApp();
+        const mins = Math.max(1, Number(params.get('minutes')) || (app ? clampedSessionLimitMinutes(app) : 15));
+        if (app) {
+          const nowMs = Date.now();
+          state.sessionLogs.unshift({
+            id: uid(),
+            appID: app.id,
+            appName: app.name,
+            startedAtMs: nowMs - mins * 60 * 1000,
+            endedAtMs: nowMs,
+            durationSeconds: mins * 60,
+            dateKey: dateKey(new Date(nowMs)),
+            stoppedOnTime: true,
+            earnedStar: state.settings.autoAwardStarOnTime
+          });
+          if (state.settings.autoAwardStarOnTime) {
+            awardStars(1, `Hoàn thành phiên ${app.name} đúng giờ!`, app.name);
+          }
+          saveState();
+          ui.shield = { app, reason: blockReason(app, nowMs) || 'sessionEnded' };
         }
       }
     }
@@ -765,7 +919,8 @@
       : '📱 Máy riêng của bé';
 
     let contentHtml = '';
-    if (ui.activeTab === 'dashboard') contentHtml = renderDashboard();
+    if (ui.activeTab === 'theater') contentHtml = renderTheaterShelf();
+    else if (ui.activeTab === 'dashboard') contentHtml = renderDashboard();
     else if (ui.activeTab === 'apps') contentHtml = renderManagedApps();
     else if (ui.activeTab === 'reports') contentHtml = renderReportsAndStars();
     else contentHtml = renderSettings();
@@ -782,7 +937,7 @@
           <div class="topbar-actions">
             <span class="pill pill-indigo">${modeBadge}</span>
             <span class="pill pill-gold" data-action="go-stars" style="cursor:pointer">⭐ ${state.starState.balance}</span>
-            <button class="icon-btn" data-action="open-add-app" title="Thêm ứng dụng">+</button>
+            <button class="icon-btn" data-action="${ui.activeTab === 'theater' ? 'open-add-video' : 'open-add-app'}" title="${ui.activeTab === 'theater' ? 'Thêm video / playlist' : 'Thêm ứng dụng'}">+</button>
           </div>
         </div>
       </header>
@@ -793,9 +948,10 @@
       </main>
 
       <nav class="bottom-nav" aria-label="Điều hướng chính">
+        ${navButton('theater', '🎬', 'Góc Xem')}
         ${navButton('dashboard', '🏠', 'Tổng quan')}
         ${navButton('apps', '📱', 'Ứng dụng')}
-        ${navButton('reports', '📊', 'Thống kê & ⭐')}
+        ${navButton('reports', '📊', 'Thống kê')}
         ${navButton('settings', '⚙️', 'Cài đặt')}
       </nav>
     `;
@@ -823,6 +979,88 @@
           Chạm nút <strong>Chia sẻ (⎋)</strong> trên thanh Safari → chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> để dùng toàn màn hình như ứng dụng thật, miễn phí mãi mãi!
         </div>
         <button class="install-banner-close" data-action="dismiss-install" aria-label="Đóng">✕</button>
+      </div>
+    `;
+  }
+
+  // ---------- Tab 0: Góc Xem YouTube An Toàn (Single-Screen, Zero Setup) ----------
+  function renderTheaterShelf() {
+    const nowMs = Date.now();
+    const ytApp = getYouTubeManagedApp();
+    const dailyLeftSec = remainingDailySeconds(ytApp, nowMs);
+    const nextSec = nextSessionAllocationSeconds(ytApp, nowMs);
+    const blocked = blockReason(ytApp, nowMs);
+    const isRunningYT = state.activeSession && state.activeSession.appID === ytApp.id;
+    const runningRem = isRunningYT ? activeRemainingSeconds(state.activeSession, nowMs) : nextSec;
+
+    const videos = state.safeVideos.filter((v) =>
+      ui.theaterCategory === 'Tất cả' || v.category === ui.theaterCategory
+    );
+
+    return `
+      <div class="stack">
+        <section class="card theater-hero">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:12px">
+              ${owlSvg(blocked ? 'sleepy' : 'happy', 66)}
+              <div>
+                <div style="font-size:12px;font-weight:800;color:var(--kid-text-soft);letter-spacing:0.03em">RẠP CÚ NHỎ • TỰ TÍNH GIỜ & TỰ KHÓA</div>
+                <h2 style="margin:2px 0 4px;font-size:20px;font-weight:900;font-family:var(--font-rounded);color:var(--kid-text)">
+                  Chào ${escapeHtml(state.settings.childName)}! Chọn video nào?
+                </h2>
+                <div style="font-size:13px;font-weight:700;color:${blocked ? '#be123c' : '#047857'}">
+                  ${blocked
+                    ? `🌙 ${reasonBadgeText(blocked)} — Hẹn bé ngày mai nhé!`
+                    : `⏱️ Phiên này: ${formatMinutesText(runningRem)} • Hôm nay còn: ${formatMinutesText(dailyLeftSec)}`}
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" data-action="open-add-video">+ Thêm video</button>
+          </div>
+        </section>
+
+        <div class="category-strip">
+          ${VIDEO_CATEGORIES.map((cat) => `
+            <button class="cat-pill ${ui.theaterCategory === cat ? 'active' : ''}" data-action="filter-video-cat" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
+          `).join('')}
+        </div>
+
+        ${videos.length === 0
+          ? `<div class="card" style="text-align:center;padding:30px">
+               <div style="font-size:34px;margin-bottom:8px">🎬</div>
+               <div style="font-weight:700;margin-bottom:10px">Chưa có video nào trong mục "${escapeHtml(ui.theaterCategory)}"</div>
+               <button class="btn btn-primary btn-sm" data-action="open-add-video">+ Dán link YouTube ngay</button>
+             </div>`
+          : `<div class="video-grid">
+              ${videos.map((v) => {
+                const thumb = videoThumbnailUrl(v);
+                return `
+                  <article class="video-card">
+                    <div class="video-thumb-wrap" data-action="open-video" data-id="${v.id}">
+                      ${thumb
+                        ? `<img class="video-thumb" src="${thumb}" alt="${escapeHtml(v.title)}" loading="lazy" />`
+                        : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:44px">🎬</div>`}
+                      <span class="video-cat-tag">${escapeHtml(v.category || 'Hoạt hình')}</span>
+                      <div class="video-play-badge">
+                        <span class="video-play-circle">▶</span>
+                      </div>
+                    </div>
+                    <div class="video-card-body">
+                      <h3 class="video-title" data-action="open-video" data-id="${v.id}">${escapeHtml(v.title)}</h3>
+                      <button class="lock-circle-btn" style="width:30px;height:30px;font-size:13px;flex-shrink:0" data-action="delete-video" data-id="${v.id}" title="Xóa video (cần PIN)">🗑️</button>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>`}
+
+        <div class="card" style="display:flex;gap:12px;align-items:flex-start;background:#fffbf0">
+          <span style="font-size:24px">🔒</span>
+          <div class="small-muted" style="line-height:1.5">
+            <strong style="color:var(--text-primary)">Mẹo giữ bé ở riêng trong Cú Nhỏ trên iPad (không cần cài đặt gì):</strong><br/>
+            Vào <em>Cài đặt iPad → Trợ năng → Truy cập được hướng dẫn (Guided Access)</em> bật lên 1 lần. Khi đưa iPad cho bé xem <strong>Góc Xem</strong>, chỉ cần <strong>bấm nút Nguồn (hoặc Home) 3 lần</strong> là bé không thể tự thoát sang ứng dụng khác!
+          </div>
+        </div>
       </div>
     `;
   }
@@ -1016,11 +1254,11 @@
           ${appsHtml}
         </div>
 
-        <button class="card" data-action="open-shortcuts-guide" style="display:flex;align-items:center;gap:14px;text-align:left;width:100%">
-          <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#6366F1,#EC4899);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🪄</div>
+        <button class="card" data-action="go-theater" style="display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:linear-gradient(135deg,#f5f3ff,#fff1f2)">
+          <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#6366F1,#EC4899);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🎬</div>
           <div style="flex:1">
-            <div style="font-weight:800;font-size:15px;margin-bottom:2px">Tự động mở Cú Nhỏ khi bé mở ứng dụng trên iPad</div>
-            <div class="small-muted">Gắn 1 đường link vào Phím tắt (Shortcuts) iPadOS — miễn phí 100%, không cần cài .ipa.</div>
+            <div style="font-weight:800;font-size:15px;margin-bottom:2px">Mở Góc Xem YouTube An Toàn (0 cài đặt)</div>
+            <div class="small-muted">Bé xem ngay 1 màn hình trong Cú Nhỏ — tự tính giờ, nhắc nhẹ 5p/1p và tự dừng video + khóa pastel khi hết giờ.</div>
           </div>
           <span style="color:var(--text-secondary);font-weight:700">›</span>
         </button>
@@ -1036,9 +1274,11 @@
     const nextSec = nextSessionAllocationSeconds(app, nowMs);
     const isRunning = state.activeSession && state.activeSession.appID === app.id;
     const blocked = blockReason(app, nowMs) !== null;
+    const isYouTube = app.name.toLowerCase().includes('youtube');
 
-    const actionLabel = isRunning ? 'Đang chạy' : (blocked ? 'Hết giờ' : 'Bắt đầu');
+    const actionLabel = isRunning ? 'Đang chạy' : (blocked ? 'Hết giờ' : (isYouTube ? '🎬 Xem ngay' : 'Bắt đầu'));
     const actionBg = isRunning ? '#10B981' : (blocked ? '#F43F5E' : '#5558E8');
+    const actionAttr = (!isRunning && !blocked && isYouTube) ? 'data-action="go-theater"' : `data-action="start-app" data-id="${app.id}"`;
 
     return `
       <div class="card app-card">
@@ -1055,7 +1295,7 @@
             <button class="lock-circle-btn" data-action="toggle-lock" data-id="${app.id}" title="Khóa / Mở khóa nhanh">
               ${app.isManuallyLocked ? '🔒' : '🔓'}
             </button>
-            <button class="btn btn-sm" style="background:${actionBg};color:#fff" data-action="start-app" data-id="${app.id}">
+            <button class="btn btn-sm" style="background:${actionBg};color:#fff" ${actionAttr}>
               ${actionLabel}
             </button>
           </div>
@@ -1517,6 +1757,81 @@
       return;
     }
 
+    if (ui.theaterVideo && state.activeSession) {
+      const vid = ui.theaterVideo;
+      const sess = state.activeSession;
+      const rem = activeRemainingSeconds(sess);
+      const phaseColor = rem <= 60 ? '#F43F5E' : (rem <= 300 ? '#F59E0B' : '#34D399');
+      const child = state.settings.childName || 'Bé';
+      const embedUrl = videoEmbedUrl(vid);
+
+      let warningHtml = '';
+      if (rem <= 60) {
+        warningHtml = `
+          <div class="theater-warning-bar" style="background:linear-gradient(135deg,#ffe4e6,#fecdd3);color:#881337">
+            <span style="font-size:20px">⭐</span>
+            <span>Còn dưới 1 phút cuối cùng! ${escapeHtml(child)} chuẩn bị tắt để nhận 1 ngôi sao lấp lánh nhé!</span>
+          </div>
+        `;
+      } else if (rem <= 300) {
+        warningHtml = `
+          <div class="theater-warning-bar">
+            <span style="font-size:20px">🌙</span>
+            <span>Cú Nhỏ nhắc nhẹ: Còn dưới 5 phút nữa thôi nhé ${escapeHtml(child)}! Mình xem nốt đoạn này nào.</span>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="theater-fullscreen" role="dialog" aria-modal="true">
+          <div class="theater-topbar">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+              <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff" data-action="close-theater">✕ Thoát</button>
+              <span style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(vid.title)}</span>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="theater-timer-pill" data-live="theater-pill" style="border-color:${phaseColor}">
+                <span class="live-dot" data-live="theater-dot" style="background:${phaseColor}"></span>
+                <span data-live="theater-countdown">${formatDuration(rem)}</span>
+              </div>
+              <button class="btn btn-mint btn-sm" data-action="theater-stop-reward">⭐ Dừng & Nhận sao</button>
+            </div>
+          </div>
+
+          <div data-live="theater-warning-slot">${warningHtml}</div>
+
+          <div class="theater-stage">
+            <iframe
+              id="cu-nho-yt-iframe"
+              src="${embedUrl}"
+              title="${escapeHtml(vid.title)}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin">
+            </iframe>
+          </div>
+
+          <div class="theater-next-wrap">
+            <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,0.75);margin-bottom:8px">🎬 Video an toàn bố mẹ đã chọn</div>
+            <div class="theater-next-strip">
+              ${state.safeVideos.map((item) => {
+                const isPlaying = item.id === vid.id;
+                const th = videoThumbnailUrl(item);
+                return `
+                  <button class="theater-next-card ${isPlaying ? 'playing' : ''}" data-action="open-video" data-id="${item.id}">
+                    ${th ? `<img src="${th}" alt="${escapeHtml(item.title)}" />` : `<div style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,255,255,0.08)">🎬</div>`}
+                    <div class="theater-next-title">${isPlaying ? '▶ ' : ''}${escapeHtml(item.title)}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     if (ui.showKidTimer && state.activeSession) {
       const sess = state.activeSession;
       const rem = activeRemainingSeconds(sess);
@@ -1757,6 +2072,34 @@
           <button class="btn btn-primary btn-full" data-action="confirm-change-pin">Lưu mã PIN mới</button>
         </div>
       `;
+    } else if (m.type === 'addVideo') {
+      inner = `
+        <div class="card-title-row">
+          <h3 class="card-title">🎬 Thêm video / playlist YouTube</h3>
+          <button class="muted" style="font-size:15px;font-weight:700" data-action="close-modal">Hủy</button>
+        </div>
+        <div class="stack" style="gap:12px">
+          <div>
+            <label class="small-muted" style="display:block;font-weight:700;margin-bottom:5px">Dán link YouTube hoặc YouTube Kids</label>
+            <input class="text-input" id="vid-url" placeholder="https://www.youtube.com/watch?v=... hoặc link playlist" value="${escapeHtml(m.url || '')}" />
+            <div class="small-muted" id="vid-url-hint" style="margin-top:5px">Hỗ trợ link video, Shorts, youtu.be và danh sách phát (playlist).</div>
+          </div>
+          <div>
+            <label class="small-muted" style="display:block;font-weight:700;margin-bottom:5px">Tên hiển thị cho bé</label>
+            <input class="text-input" id="vid-title" placeholder="Tự động điền khi dán link hoặc tự nhập..." value="${escapeHtml(m.title || '')}" />
+          </div>
+          <div>
+            <label class="small-muted" style="display:block;font-weight:700;margin-bottom:5px">Chủ đề</label>
+            <select class="select-input" id="vid-cat">
+              ${VIDEO_CATEGORIES.filter((c) => c !== 'Tất cả').map((c) => `
+                <option value="${escapeHtml(c)}" ${(m.category || 'Hoạt hình') === c ? 'selected' : ''}>${escapeHtml(c)}</option>
+              `).join('')}
+            </select>
+          </div>
+          ${m.error ? `<div style="color:var(--coral);font-size:13px;font-weight:700">${escapeHtml(m.error)}</div>` : ''}
+          <button class="btn btn-primary btn-full" data-action="confirm-add-video">Thêm vào Góc Xem của bé</button>
+        </div>
+      `;
     }
 
     root.innerHTML = `
@@ -1772,7 +2115,12 @@
   function updateLiveTick() {
     if (!state.activeSession) return;
     if (reconcileActiveSession()) {
-      render();
+      // Nếu vừa chạm mốc 5p/1p mà đang mở Theater, chỉ cập nhật banner nhẹ mà KHÔNG tải lại iframe video!
+      if (ui.theaterVideo && !ui.shield) {
+        updateTheaterLiveElements();
+      } else {
+        render();
+      }
       return;
     }
 
@@ -1811,6 +2159,49 @@
       const circ = 2 * Math.PI * 96;
       kidRing.setAttribute('stroke-dashoffset', (circ * prog).toFixed(1));
       kidRing.setAttribute('stroke', phaseColor);
+    }
+
+    if (ui.theaterVideo) {
+      updateTheaterLiveElements();
+    }
+  }
+
+  function updateTheaterLiveElements() {
+    if (!state.activeSession || !ui.theaterVideo) return;
+    const rem = activeRemainingSeconds(state.activeSession);
+    const phaseColor = rem <= 60 ? '#F43F5E' : (rem <= 300 ? '#F59E0B' : '#34D399');
+    const child = state.settings.childName || 'Bé';
+
+    const tCd = document.querySelector('[data-live="theater-countdown"]');
+    if (tCd) tCd.textContent = formatDuration(rem);
+    const tPill = document.querySelector('[data-live="theater-pill"]');
+    if (tPill) tPill.style.borderColor = phaseColor;
+    const tDot = document.querySelector('[data-live="theater-dot"]');
+    if (tDot) tDot.style.background = phaseColor;
+
+    const slot = document.querySelector('[data-live="theater-warning-slot"]');
+    if (slot) {
+      const targetTier = rem <= 60 ? '1m' : (rem <= 300 ? '5m' : 'none');
+      if (slot.dataset.tier !== targetTier) {
+        slot.dataset.tier = targetTier;
+        if (targetTier === '1m') {
+          slot.innerHTML = `
+            <div class="theater-warning-bar" style="background:linear-gradient(135deg,#ffe4e6,#fecdd3);color:#881337">
+              <span style="font-size:20px">⭐</span>
+              <span>Còn dưới 1 phút cuối cùng! ${escapeHtml(child)} chuẩn bị tắt để nhận 1 ngôi sao lấp lánh nhé!</span>
+            </div>
+          `;
+        } else if (targetTier === '5m') {
+          slot.innerHTML = `
+            <div class="theater-warning-bar">
+              <span style="font-size:20px">🌙</span>
+              <span>Cú Nhỏ nhắc nhẹ: Còn dưới 5 phút nữa thôi nhé ${escapeHtml(child)}! Mình xem nốt đoạn này nào.</span>
+            </div>
+          `;
+        } else {
+          slot.innerHTML = '';
+        }
+      }
     }
   }
 
@@ -2217,6 +2608,77 @@
         }
         break;
 
+      // Safe YouTube Theater Actions
+      case 'go-theater':
+        ui.activeTab = 'theater';
+        render();
+        break;
+      case 'filter-video-cat':
+        ui.theaterCategory = target.dataset.cat || 'Tất cả';
+        render();
+        break;
+      case 'open-video': {
+        const video = state.safeVideos.find((v) => v.id === target.dataset.id);
+        if (video) openTheaterVideo(video);
+        break;
+      }
+      case 'close-theater':
+        stopTheaterIframe();
+        ui.theaterVideo = null;
+        if (state.activeSession) {
+          stopActiveSession(false);
+        }
+        render();
+        break;
+      case 'theater-stop-reward':
+        stopTheaterIframe();
+        ui.theaterVideo = null;
+        if (state.activeSession) {
+          stopActiveSession(true);
+        }
+        render();
+        break;
+      case 'open-add-video':
+        requireParentAuth('Thêm video cho bé', 'Xác nhận phụ huynh để thêm video hoặc playlist YouTube an toàn.', () => {
+          ui.modal = { type: 'addVideo', url: '', title: '', category: 'Hoạt hình', error: '' };
+          renderModals();
+        });
+        break;
+      case 'confirm-add-video': {
+        const urlVal = (document.getElementById('vid-url')?.value || '').trim();
+        const titleVal = (document.getElementById('vid-title')?.value || '').trim();
+        const catVal = document.getElementById('vid-cat')?.value || 'Hoạt hình';
+        const parsed = parseYouTubeInput(urlVal);
+        if (!parsed) {
+          ui.modal = { type: 'addVideo', url: urlVal, title: titleVal, category: catVal, error: 'Đường dẫn YouTube chưa đúng. Hãy dán link video hoặc playlist YouTube.' };
+          renderModals();
+          return;
+        }
+        const finalTitle = titleVal || (parsed.playlistId && !parsed.videoId ? 'Danh sách phát YouTube cho bé' : 'Video YouTube mới cho bé');
+        state.safeVideos.unshift({
+          id: uid(),
+          title: finalTitle,
+          videoId: parsed.videoId,
+          playlistId: parsed.playlistId,
+          category: catVal
+        });
+        ui.modal = null;
+        saveState();
+        render();
+        showToast('🎬', `Đã thêm "${finalTitle}" vào Góc Xem của bé!`);
+        break;
+      }
+      case 'delete-video': {
+        const vidId = target.dataset.id;
+        requireParentAuth('Xóa video khỏi Góc Xem', 'Xác nhận phụ huynh để xóa video này khỏi danh sách.', () => {
+          state.safeVideos = state.safeVideos.filter((v) => v.id !== vidId);
+          saveState();
+          render();
+          showToast('🗑️', 'Đã xóa video khỏi Góc Xem.');
+        });
+        break;
+      }
+
       case 'close-modal':
         ui.modal = null;
         renderModals();
@@ -2252,7 +2714,34 @@
   // Live Input & Slider Handling
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (t.id === 'ed-daily' && ui.modal?.type === 'appEditor') {
+    if (t.id === 'vid-url' && ui.modal?.type === 'addVideo') {
+      const parsed = parseYouTubeInput(t.value);
+      const hintEl = document.getElementById('vid-url-hint');
+      if (parsed) {
+        if (hintEl) {
+          hintEl.textContent = parsed.playlistId && !parsed.videoId
+            ? '✅ Đã nhận diện danh sách phát (Playlist) YouTube!'
+            : '✅ Đã nhận diện link YouTube hợp lệ!';
+          hintEl.style.color = '#047857';
+        }
+        const titleInput = document.getElementById('vid-title');
+        if (parsed.videoId && titleInput && !titleInput.value.trim()) {
+          const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${parsed.videoId}&format=json`;
+          fetch(oembedUrl)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              const curTitle = document.getElementById('vid-title');
+              if (data && data.title && curTitle && !curTitle.value.trim()) {
+                curTitle.value = data.title;
+              }
+            })
+            .catch(() => {});
+        }
+      } else if (hintEl) {
+        hintEl.textContent = 'Hỗ trợ link video, Shorts, youtu.be và danh sách phát (playlist).';
+        hintEl.style.color = '';
+      }
+    } else if (t.id === 'ed-daily' && ui.modal?.type === 'appEditor') {
       const daily = Math.max(5, Number(t.value));
       ui.modal.draft.dailyLimitMinutes = daily;
       const sessSlider = document.getElementById('ed-session');
