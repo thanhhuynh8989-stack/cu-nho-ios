@@ -1,0 +1,80 @@
+name: Build Unsigned iOS IPA (AltStore / SideStore)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build CuNho.ipa on macOS
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest available Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate CuNho.xcodeproj
+        run: xcodegen generate
+
+      - name: Build unsigned Release app (iphoneos)
+        run: |
+          xcodebuild \
+            -project CuNho.xcodeproj \
+            -scheme CuNho \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package CuNho-Full.ipa and CuNho-NoExtensions.ipa
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/CuNho.app"
+          test -d "$APP_PATH"
+          mkdir -p dist
+
+          # 1. Full IPA (bao gồm Live Activity Dynamic Island / Màn hình khóa - dùng 2 App IDs)
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry dist/CuNho-Full.ipa Payload
+
+          # 2. NoExtensions IPA (chỉ dùng 1 App ID - dự phòng khi gần hết quota Apple ID miễn phí)
+          rm -rf Payload/CuNho.app/PlugIns
+          zip -qry dist/CuNho-NoExtensions.ipa Payload
+
+          ls -lh dist/
+
+      - name: Upload IPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CuNho-iOS-IPA
+          path: dist/*.ipa
+          retention-days: 30
+
+      - name: Attach IPAs to GitHub Release (if tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CuNho-Full.ipa
+            dist/CuNho-NoExtensions.ipa
